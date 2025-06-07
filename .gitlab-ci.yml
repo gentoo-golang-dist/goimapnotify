@@ -31,7 +31,7 @@ merge_guard:
         exit 1
       fi
 
-      CLEAN_DATE=$(echo "$CREATED_AT" | sed -E 's/\.[0-9]+Z$//')
+      CLEAN_DATE=$(echo "$CREATED_AT" | sed -E 's/T/ /; s/\.[0-9]+Z$//')
       CREATED_TIMESTAMP=$(date -d "$CLEAN_DATE" +%s)
       NOW_TIMESTAMP=$(date +%s)
       AGE_HOURS=$(( (NOW_TIMESTAMP - CREATED_TIMESTAMP) / 3600 ))
