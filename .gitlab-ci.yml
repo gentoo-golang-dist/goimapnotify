@@ -37,8 +37,8 @@ merge_guard:
       AGE_SECONDS=$((NOW_TIMESTAMP - CREATED_TIMESTAMP))
       AGE_HOURS=$(echo "scale=2; $AGE_SECONDS / 3600" | bc)
       
-      if echo "$AGE_HOURS < 12" | bc -l | grep -q 1; then
-        echo "❌ MR has to be at least 12 hours old, and this one is $AGE_HOURS hour(s)... come back later :)"
+      if echo "$AGE_HOURS < 8" | bc -l | grep -q 1; then
+        echo "❌ MR has to be at least 8 hours old, and this one is $AGE_HOURS hour(s)... come back later :)"
         exit 1
       fi
       
