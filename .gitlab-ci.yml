@@ -30,8 +30,9 @@ merge_guard:
         echo "❌ MR title is missing a valid prefix."
         exit 1
       fi
-      
-      CREATED_TIMESTAMP=$(date -d "$CREATED_AT" +%s)
+
+      CLEAN_DATE=$(echo "$CREATED_AT" | sed -E 's/\.[0-9]+Z$//')
+      CREATED_TIMESTAMP=$(date -d "$CLEAN_DATE" +%s)
       NOW_TIMESTAMP=$(date +%s)
       AGE_HOURS=$(( (NOW_TIMESTAMP - CREATED_TIMESTAMP) / 3600 ))
       
