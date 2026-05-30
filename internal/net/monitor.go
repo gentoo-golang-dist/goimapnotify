@@ -38,13 +38,13 @@ type NetworkEvent struct {
 	State NetworkState
 }
 
-// HostPort represents an IMAP server endpoint to probe
+// HostPort represents a connectivity check endpoint to probe
 type HostPort struct {
 	Host string
 	Port int
 }
 
-// NetworkMonitor periodically probes IMAP hosts and reports state changes
+// NetworkMonitor periodically probes connectivity check hosts and reports state changes
 type NetworkMonitor struct {
 	hosts    []HostPort
 	interval time.Duration

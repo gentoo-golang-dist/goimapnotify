@@ -19,10 +19,12 @@ package main
 import (
 	"flag"
 	"fmt"
+	"net"
 	"os"
 	"os/signal"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -295,7 +297,27 @@ func main() {
 	}
 	if checkInterval > 0 {
 		netChan = make(chan netmon.NetworkEvent, 1)
-		hosts := extractUniqueHosts(topConfig.Configurations)
+		var connectivityAddrs []string
+		if len(topConfig.ConnectivityHosts) > 0 {
+			connectivityAddrs = topConfig.ConnectivityHosts
+		} else {
+			connectivityAddrs = []string{"archlinux.org:80", "ubuntu.com:80"}
+		}
+		hosts := make([]netmon.HostPort, 0, len(connectivityAddrs))
+		for _, addr := range connectivityAddrs {
+			h, portStr, err := net.SplitHostPort(addr)
+			if err != nil {
+				logrus.WithError(err).Warnf("Invalid connectivityHosts entry %q, skipping", addr)
+				continue
+			}
+			port, err := strconv.Atoi(portStr)
+			if err != nil {
+				logrus.WithError(err).
+					Warnf("Invalid port in connectivityHosts entry %q, skipping", addr)
+				continue
+			}
+			hosts = append(hosts, netmon.HostPort{Host: h, Port: port})
+		}
 		monitor := netmon.NewNetworkMonitor(
 			hosts,
 			time.Duration(checkInterval)*time.Second,
@@ -417,17 +439,4 @@ func reconnectWatcher(
 		imap.NewWatchBox(client, cfg, event.Mailbox, idleChan, boxChan, quitChan, wg)
 		return
 	}
-}
-
-func extractUniqueHosts(configs []config.NotifyConfig) []netmon.HostPort {
-	seen := make(map[string]bool)
-	var hosts []netmon.HostPort
-	for _, c := range configs {
-		key := fmt.Sprintf("%s:%d", c.Host, c.Port)
-		if !seen[key] {
-			seen[key] = true
-			hosts = append(hosts, netmon.HostPort{Host: c.Host, Port: c.Port})
-		}
-	}
-	return hosts
 }
