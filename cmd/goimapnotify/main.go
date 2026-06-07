@@ -276,14 +276,22 @@ func main() {
 		*/
 		for _, account := range topConfig.Configurations {
 			for _, mailbox := range account.Boxes {
+				key := account.Alias + mailbox.Mailbox
+				running.Config[key] = account
+
 				client, err := imap.NewIMAPIDLEClient(account, *dialRetries)
 				if err != nil {
 					logrus.WithError(err).
 						WithField("account", account.Alias).
-						Fatal("cannot make IMAP client")
+						Warn("Initial connection failed, retrying in background")
+					mailbox.Alias = account.Alias
+					wg.Add(1)
+					go reconnectWatcher(
+						imap.BoxEvent{UniqID: key, Mailbox: mailbox},
+						account, idleChan, boxChan, quitChan, wg, *dialRetries,
+					)
+					continue
 				}
-				key := account.Alias + mailbox.Mailbox
-				running.Config[key] = account
 				imap.NewWatchBox(client, account, mailbox, idleChan, boxChan, quitChan, wg)
 			}
 		}
@@ -424,6 +432,9 @@ func reconnectWatcher(
 
 		client, err := imap.NewIMAPIDLEClient(cfg, retries)
 		if err != nil {
+			if isAuthError(err) && backoff < 30*time.Second {
+				backoff = 30 * time.Second
+			}
 			l.WithError(err).Warnf("Reconnection failed, retrying in %s", backoff)
 			select {
 			case <-time.After(backoff):
@@ -439,4 +450,12 @@ func reconnectWatcher(
 		imap.NewWatchBox(client, cfg, event.Mailbox, idleChan, boxChan, quitChan, wg)
 		return
 	}
+}
+
+func isAuthError(err error) bool {
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "no such user") ||
+		strings.Contains(msg, "too many login attempts") ||
+		strings.Contains(msg, "authentication failed") ||
+		strings.Contains(msg, "invalid credentials")
 }
